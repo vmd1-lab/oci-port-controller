@@ -139,6 +139,15 @@ def reconcile_oci_security_list(compute_client, network_client, compartment_id: 
 
 import subprocess
 
+def node_has_sshd(node) -> bool:
+    """False for nodes running the edge-node image (no sshd, no host firewall: inbound is gated only by the OCI security list).
+
+    Those nodes set the node.vmd1.dev/image-version annotation themselves at boot, which makes the check self-describing:
+    a node that runs the image can never be reached over SSH, so there is nothing to configure and nothing to fail."""
+    annotations = (node.metadata.annotations or {})
+    return "node.vmd1.dev/image-version" not in annotations
+
+
 def reconcile_node_ssh_firewall(public_ip: str, username: str, ports: list[int], protocol: str = "tcp") -> bool:
     if not os.path.exists(SSH_KEY_PATH):
         logger.error(f"SSH key file not found at {SSH_KEY_PATH}")
@@ -208,6 +217,9 @@ def reconcile_rule(rule):
 
         if not public_ip:
             logger.warning(f"Node '{node_name}' lacks 'node.vmd1.dev/public-ip' label. Skipping SSH firewall sync.")
+        elif not node_has_sshd(node):
+            logger.debug(f"Node '{node_name}' runs the edge-node image (no sshd, no host firewall). Skipping SSH firewall sync.")
+            public_ip = None
 
         clients = get_oci_clients(account)
         if not clients:
