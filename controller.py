@@ -20,6 +20,8 @@ logger = logging.getLogger("oci-port-controller")
 POLL_INTERVAL = int(os.environ.get("POLL_INTERVAL", "30"))
 NAMESPACE     = os.environ.get("POD_NAMESPACE", "oci-controller")
 SSH_KEY_PATH  = "/etc/ssh-key/id_rsa"
+# Host keys of the nodes reached over SSH. Without an entry the connection is refused.
+SSH_KNOWN_HOSTS = os.environ.get("SSH_KNOWN_HOSTS", "/etc/ssh-known-hosts/known_hosts")
 
 GROUP   = "network.vmd1.dev"
 VERSION = "v1alpha1"
@@ -165,7 +167,8 @@ def reconcile_node_ssh_firewall(public_ip: str, username: str, ports: list, prot
     ssh_base_cmd = [
         "ssh",
         "-i", SSH_KEY_PATH,
-        "-o", "StrictHostKeyChecking=no",
+        "-o", "StrictHostKeyChecking=yes",
+        "-o", f"UserKnownHostsFile={SSH_KNOWN_HOSTS}",
         "-o", "ConnectTimeout=10",
         f"{username}@{public_ip}"
     ]
