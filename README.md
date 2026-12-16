@@ -11,3 +11,8 @@ and `:<commit-sha>`), built by the [shared workflow](https://github.com/vmd1-lab
 
 Its deployment manifests (RBAC and Deployment) live with the rest of the cluster, in
 [vmd1-lab/kubernetes](https://github.com/vmd1-lab/kubernetes/tree/main/resources/operators/oci-port-controller).
+
+## Host keys
+
+SSH connections (only to nodes that run `sshd`) require the node's host key in the file named by `SSH_KNOWN_HOSTS`
+(default `/etc/ssh-known-hosts/known_hosts`); mount it from a ConfigMap. Unknown hosts are refused.
